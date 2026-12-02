@@ -1,6 +1,6 @@
 # Selftrail — site de présentation
 
-Page web statique (HTML/CSS/JS inline, un seul fichier `index.html`) qui présente **Selftrail**, l'application de journal de voyage auto-hébergée (anciennement « Carnets de Voyage »). Elle reprend la charte graphique de l'application (Plus Jakarta Sans, Playfair Display, Caveat).
+Page web statique (HTML/CSS/JS inline, un seul fichier `index.html`) qui présente **Selftrail**, l'application de journal de voyage auto-hébergée. Elle reprend la charte graphique de l'application (Plus Jakarta Sans, Playfair Display, Caveat).
 
 ## Contenu
 
