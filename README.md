@@ -5,6 +5,7 @@ Page web statique (HTML/CSS/JS inline, un seul fichier `index.html`) qui présen
 ## Contenu
 
 - `index.html` : page unique (hero, fonctionnalités, visite guidée, polices du PDF, installation, technologies).
+- `assets/` : `icon.png` (512 px, icône Apple) et `favicon.png` (64 px), dérivées de l'icône de l'application.
 
 ## Test en local
 
