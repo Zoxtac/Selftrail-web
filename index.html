@@ -37,6 +37,13 @@ nav .links { display:flex; gap:20px; font-size:14px; font-weight:600; }
 nav .links a { text-decoration:none; color:var(--muted); }
 nav .links a:hover { color:var(--accent); }
 @media (max-width:640px) { nav .links { display:none; } }
+.lang { position:relative; margin-left:16px; }
+.lang > button { background:var(--fill); border:0; border-radius:999px; padding:4px 10px; font-size:22px; line-height:1.2; cursor:pointer; }
+.lang-menu { display:none; position:absolute; right:0; top:100%; margin-top:6px; background:var(--card); border:1px solid var(--sep); border-radius:12px; box-shadow:var(--shadow); padding:4px; z-index:20; }
+.lang.open .lang-menu { display:block; }
+.lang-menu button { display:flex; align-items:center; gap:8px; width:100%; background:none; border:0; padding:8px 12px; font:inherit; font-size:14px; cursor:pointer; white-space:nowrap; border-radius:8px; color:var(--text); }
+.lang-menu button:hover, .lang-menu button.on { background:var(--fill); }
+nav .right { display:flex; align-items:center; }
 
 .btn { display:inline-flex; align-items:center; gap:8px; padding:13px 24px; border-radius:999px; font-weight:700; text-decoration:none; font-size:15px; border:2px solid var(--accent); background:var(--accent); color:#fff; box-shadow:var(--shadow); transition:transform .15s; }
 .btn:hover { transform:translateY(-2px) rotate(-1deg); }
@@ -87,7 +94,7 @@ section { padding:56px 0; }
 
 .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:24px; counter-reset:s; }
 .step { padding:24px; background:var(--card); border-radius:20px; box-shadow:var(--shadow); border:1px solid var(--sep); }
-.step::before { counter-increment:s; content:"Étape " counter(s); font-family:var(--font-note); font-size:24px; font-weight:700; color:var(--accent); display:block; }
+.step::before { counter-increment:s; content:var(--step-label,"Étape") " " counter(s); font-family:var(--font-note); font-size:24px; font-weight:700; color:var(--accent); display:block; }
 .step h3 { font-size:19px; margin:2px 0 6px; }
 .step p { color:var(--muted); font-size:15px; }
 .step code { background:var(--fill); padding:2px 6px; border-radius:6px; font-size:13px; }
@@ -111,12 +118,16 @@ footer .note { font-size:28px; display:block; margin-bottom:6px; }
 <nav>
   <div class="wrap">
     <a class="brand" href="#top"><img src="assets/favicon.png" alt="" width="28" height="28" style="vertical-align:middle;border-radius:6px;margin-right:8px">Selftrail</a>
-    <div class="links">
+    <div class="right"><div class="links">
       <a href="#features">Fonctionnalités</a>
       <a href="#tour">Visite</a>
       <a href="#install">Installation</a>
       <a href="https://github.com/Zoxtac/Selftrail">GitHub</a>
     </div>
+    <div class="lang" id="lang">
+      <button type="button" id="langBtn" aria-haspopup="true" aria-label="Langue / Language"></button>
+      <div class="lang-menu" id="langMenu"></div>
+    </div></div>
   </div>
 </nav>
 
@@ -231,6 +242,486 @@ tabs.forEach(t => t.addEventListener('click', () => {
   tabs.forEach(x => x.setAttribute('aria-selected', x === t));
   panels.forEach((p, i) => p.classList.toggle('on', i == t.dataset.t));
 }));
+
+const LANGS = [['fr','🇫🇷','Français'],['en','🇬🇧','English'],['es','🇪🇸','Español'],['de','🇩🇪','Deutsch'],['it','🇮🇹','Italiano'],['pt','🇵🇹','Português']];
+const DICT = {
+ "Fonctionnalités": {
+  "en": "Features",
+  "es": "Funciones",
+  "de": "Funktionen",
+  "it": "Funzionalità",
+  "pt": "Funcionalidades"
+ },
+ "Visite": {
+  "en": "Tour",
+  "es": "Visita",
+  "de": "Rundgang",
+  "it": "Tour",
+  "pt": "Visita"
+ },
+ "Installation": {
+  "en": "Installation",
+  "es": "Instalación",
+  "de": "Installation",
+  "it": "Installazione",
+  "pt": "Instalação"
+ },
+ "Ton journal, ton serveur ✈️": {
+  "en": "Your journal, your server ✈️",
+  "es": "Tu diario, tu servidor ✈️",
+  "de": "Dein Tagebuch, dein Server ✈️",
+  "it": "Il tuo diario, il tuo server ✈️",
+  "pt": "O teu diário, o teu servidor ✈️"
+ },
+ "Garde chaque voyage": {
+  "en": "Keep every trip",
+  "es": "Guarda cada viaje",
+  "de": "Bewahre jede Reise",
+  "it": "Conserva ogni viaggio",
+  "pt": "Guarda cada viagem"
+ },
+ "comme un livre": {
+  "en": "like a book",
+  "es": "como un libro",
+  "de": "wie ein Buch",
+  "it": "come un libro",
+  "pt": "como um livro"
+ },
+ "Selftrail est une application web auto-hébergée pour raconter tes aventures jour après jour, avec tes photos, ta carte et ton budget. Elle fonctionne même sans réseau.": {
+  "en": "Selftrail is a self-hosted web app to tell your adventures day by day, with your photos, your map and your budget. It even works without a network.",
+  "es": "Selftrail es una aplicación web autoalojada para contar tus aventuras día a día, con tus fotos, tu mapa y tu presupuesto. Funciona incluso sin conexión.",
+  "de": "Selftrail ist eine selbst gehostete Web-App, um deine Abenteuer Tag für Tag zu erzählen – mit Fotos, Karte und Budget. Sie funktioniert auch ohne Netzwerk.",
+  "it": "Selftrail è un'app web self-hosted per raccontare le tue avventure giorno dopo giorno, con foto, mappa e budget. Funziona anche senza rete.",
+  "pt": "O Selftrail é uma aplicação web auto-alojada para contares as tuas aventuras dia após dia, com as tuas fotos, o mapa e o orçamento. Funciona mesmo sem rede."
+ },
+ "🚀 Installer": {
+  "en": "🚀 Install",
+  "es": "🚀 Instalar",
+  "de": "🚀 Installieren",
+  "it": "🚀 Installa",
+  "pt": "🚀 Instalar"
+ },
+ "Voir le code": {
+  "en": "View the code",
+  "es": "Ver el código",
+  "de": "Code ansehen",
+  "it": "Vedi il codice",
+  "pt": "Ver o código"
+ },
+ "Jour 1 — Paris": {
+  "en": "Day 1 — Paris",
+  "es": "Día 1 — París",
+  "de": "Tag 1 — Paris",
+  "it": "Giorno 1 — Parigi",
+  "pt": "Dia 1 — Paris"
+ },
+ "Coucher de soleil": {
+  "en": "Sunset",
+  "es": "Puesta de sol",
+  "de": "Sonnenuntergang",
+  "it": "Tramonto",
+  "pt": "Pôr do sol"
+ },
+ "Petit-déj parfait": {
+  "en": "Perfect breakfast",
+  "es": "Desayuno perfecto",
+  "de": "Perfektes Frühstück",
+  "it": "Colazione perfetta",
+  "pt": "Pequeno-almoço perfeito"
+ },
+ "Tout ce qu'il faut pour un beau journal de voyage": {
+  "en": "Everything you need for a beautiful travel journal",
+  "es": "Todo lo necesario para un bonito diario de viaje",
+  "de": "Alles für ein schönes Reisetagebuch",
+  "it": "Tutto il necessario per un bel diario di viaggio",
+  "pt": "Tudo o que é preciso para um belo diário de viagem"
+ },
+ "Une seule application, pensée pour l'iPhone et légère à héberger.": {
+  "en": "A single app, designed for iPhone and light to host.",
+  "es": "Una sola aplicación, pensada para iPhone y ligera de alojar.",
+  "de": "Eine einzige App, für das iPhone gemacht und leicht zu hosten.",
+  "it": "Una sola app, pensata per iPhone e leggera da ospitare.",
+  "pt": "Uma só aplicação, pensada para o iPhone e leve de alojar."
+ },
+ "Journal par jour": {
+  "en": "Day-by-day journal",
+  "es": "Diario día a día",
+  "de": "Tagebuch pro Tag",
+  "it": "Diario giorno per giorno",
+  "pt": "Diário dia a dia"
+ },
+ "Chaque jour du voyage a ses étapes, ses notes manuscrites et ses activités.": {
+  "en": "Each day of the trip has its stops, handwritten notes and activities.",
+  "es": "Cada día del viaje tiene sus etapas, sus notas manuscritas y sus actividades.",
+  "de": "Jeder Reisetag hat seine Etappen, handgeschriebenen Notizen und Aktivitäten.",
+  "it": "Ogni giorno del viaggio ha le sue tappe, le sue note scritte a mano e le sue attività.",
+  "pt": "Cada dia da viagem tem as suas etapas, notas manuscritas e atividades."
+ },
+ "Carte interactive": {
+  "en": "Interactive map",
+  "es": "Mapa interactivo",
+  "de": "Interaktive Karte",
+  "it": "Mappa interattiva",
+  "pt": "Mapa interativo"
+ },
+ "Place tes étapes en cliquant sur la carte, en cherchant un lieu ou avec ta position.": {
+  "en": "Place your stops by clicking on the map, searching for a place or using your location.",
+  "es": "Coloca tus etapas haciendo clic en el mapa, buscando un lugar o con tu ubicación.",
+  "de": "Setze deine Etappen per Klick auf die Karte, über die Ortssuche oder mit deinem Standort.",
+  "it": "Posiziona le tue tappe cliccando sulla mappa, cercando un luogo o con la tua posizione.",
+  "pt": "Coloca as tuas etapas clicando no mapa, pesquisando um local ou com a tua localização."
+ },
+ "Photos Immich": {
+  "en": "Immich photos",
+  "es": "Fotos de Immich",
+  "de": "Immich-Fotos",
+  "it": "Foto Immich",
+  "pt": "Fotos Immich"
+ },
+ "Ajoute tes photos depuis ton serveur Immich, présentées en style polaroïd.": {
+  "en": "Add your photos from your Immich server, displayed in polaroid style.",
+  "es": "Añade tus fotos desde tu servidor Immich, presentadas en estilo polaroid.",
+  "de": "Füge Fotos von deinem Immich-Server hinzu, im Polaroid-Stil dargestellt.",
+  "it": "Aggiungi le tue foto dal tuo server Immich, presentate in stile polaroid.",
+  "pt": "Adiciona as tuas fotos do teu servidor Immich, apresentadas em estilo polaroid."
+ },
+ "Réservations": {
+  "en": "Bookings",
+  "es": "Reservas",
+  "de": "Buchungen",
+  "it": "Prenotazioni",
+  "pt": "Reservas"
+ },
+ "Vols, hôtels, trains : garde tes réservations et leurs justificatifs au même endroit.": {
+  "en": "Flights, hotels, trains: keep your bookings and their documents in one place.",
+  "es": "Vuelos, hoteles, trenes: guarda tus reservas y sus justificantes en un solo lugar.",
+  "de": "Flüge, Hotels, Züge: Bewahre Buchungen und Belege an einem Ort auf.",
+  "it": "Voli, hotel, treni: tieni prenotazioni e giustificativi nello stesso posto.",
+  "pt": "Voos, hotéis, comboios: guarda as tuas reservas e comprovativos no mesmo sítio."
+ },
+ "Budget": {
+  "en": "Budget",
+  "es": "Presupuesto",
+  "de": "Budget",
+  "it": "Budget",
+  "pt": "Orçamento"
+ },
+ "Dépenses par étape, récap par jour et bilan global de ton voyage.": {
+  "en": "Expenses per stop, daily summary and overall balance of your trip.",
+  "es": "Gastos por etapa, resumen por día y balance global de tu viaje.",
+  "de": "Ausgaben pro Etappe, Tagesübersicht und Gesamtbilanz deiner Reise.",
+  "it": "Spese per tappa, riepilogo per giorno e bilancio globale del viaggio.",
+  "pt": "Despesas por etapa, resumo por dia e balanço global da viagem."
+ },
+ "Export PDF": {
+  "en": "PDF export",
+  "es": "Exportar a PDF",
+  "de": "PDF-Export",
+  "it": "Esporta in PDF",
+  "pt": "Exportar PDF"
+ },
+ "Couverture, itinéraire, jours, réservations et bilan, avec la police de ton choix.": {
+  "en": "Cover, itinerary, days, bookings and summary, with the font of your choice.",
+  "es": "Portada, itinerario, días, reservas y balance, con la fuente que elijas.",
+  "de": "Titelseite, Route, Tage, Buchungen und Bilanz – mit der Schrift deiner Wahl.",
+  "it": "Copertina, itinerario, giorni, prenotazioni e bilancio, con il carattere che preferisci.",
+  "pt": "Capa, itinerário, dias, reservas e balanço, com o tipo de letra à tua escolha."
+ },
+ "Mode hors-ligne": {
+  "en": "Offline mode",
+  "es": "Modo sin conexión",
+  "de": "Offline-Modus",
+  "it": "Modalità offline",
+  "pt": "Modo offline"
+ },
+ "Tout est stocké localement. La synchronisation se fait dès que le réseau revient.": {
+  "en": "Everything is stored locally. Sync happens as soon as the network is back.",
+  "es": "Todo se guarda localmente. La sincronización se hace en cuanto vuelve la red.",
+  "de": "Alles wird lokal gespeichert. Die Synchronisierung erfolgt, sobald das Netz zurück ist.",
+  "it": "Tutto è salvato in locale. La sincronizzazione avviene appena torna la rete.",
+  "pt": "Tudo é guardado localmente. A sincronização faz-se assim que a rede volta."
+ },
+ "Auto-hébergé": {
+  "en": "Self-hosted",
+  "es": "Autoalojado",
+  "de": "Selbst gehostet",
+  "it": "Self-hosted",
+  "pt": "Auto-alojado"
+ },
+ "Tourne sur un tout petit conteneur LXC Proxmox. Tes données restent chez toi.": {
+  "en": "Runs on a tiny Proxmox LXC container. Your data stays at home.",
+  "es": "Funciona en un pequeñísimo contenedor LXC de Proxmox. Tus datos se quedan en casa.",
+  "de": "Läuft in einem winzigen Proxmox-LXC-Container. Deine Daten bleiben bei dir.",
+  "it": "Gira su un minuscolo container LXC Proxmox. I tuoi dati restano a casa tua.",
+  "pt": "Corre num pequeníssimo contentor LXC Proxmox. Os teus dados ficam em tua casa."
+ },
+ "Visite guidée": {
+  "en": "Guided tour",
+  "es": "Visita guiada",
+  "de": "Geführte Tour",
+  "it": "Visita guidata",
+  "pt": "Visita guiada"
+ },
+ "Cinq onglets en bas de l'écran, dans cet ordre.": {
+  "en": "Five tabs at the bottom of the screen, in this order.",
+  "es": "Cinco pestañas en la parte inferior de la pantalla, en este orden.",
+  "de": "Fünf Tabs am unteren Bildschirmrand, in dieser Reihenfolge.",
+  "it": "Cinque schede in fondo allo schermo, in quest'ordine.",
+  "pt": "Cinco separadores na parte inferior do ecrã, por esta ordem."
+ },
+ "🗺️ Carte": {
+  "en": "🗺️ Map",
+  "es": "🗺️ Mapa",
+  "de": "🗺️ Karte",
+  "it": "🗺️ Mappa",
+  "pt": "🗺️ Mapa"
+ },
+ "📖 Journal": {
+  "en": "📖 Journal",
+  "es": "📖 Diario",
+  "de": "📖 Tagebuch",
+  "it": "📖 Diario",
+  "pt": "📖 Diário"
+ },
+ "🎫 Réservations": {
+  "en": "🎫 Bookings",
+  "es": "🎫 Reservas",
+  "de": "🎫 Buchungen",
+  "it": "🎫 Prenotazioni",
+  "pt": "🎫 Reservas"
+ },
+ "💶 Budget": {
+  "en": "💶 Budget",
+  "es": "💶 Presupuesto",
+  "de": "💶 Budget",
+  "it": "💶 Budget",
+  "pt": "💶 Orçamento"
+ },
+ "🧾 Bilan": {
+  "en": "🧾 Summary",
+  "es": "🧾 Balance",
+  "de": "🧾 Bilanz",
+  "it": "🧾 Bilancio",
+  "pt": "🧾 Balanço"
+ },
+ "C'est ici que tu ajoutes tes étapes, uniquement dans la période de dates du voyage.": {
+  "en": "This is where you add your stops, only within the trip's date range.",
+  "es": "Aquí añades tus etapas, solo dentro del periodo de fechas del viaje.",
+  "de": "Hier fügst du deine Etappen hinzu, nur innerhalb des Reisezeitraums.",
+  "it": "Qui aggiungi le tue tappe, solo nel periodo di date del viaggio.",
+  "pt": "É aqui que adicionas as tuas etapas, apenas dentro do período de datas da viagem."
+ },
+ "Clic sur la carte ou recherche par nom": {
+  "en": "Click on the map or search by name",
+  "es": "Clic en el mapa o búsqueda por nombre",
+  "de": "Klick auf die Karte oder Suche nach Namen",
+  "it": "Clic sulla mappa o ricerca per nome",
+  "pt": "Clique no mapa ou pesquisa por nome"
+ },
+ "« Ma position actuelle » en un geste": {
+  "en": "“My current location” in one tap",
+  "es": "«Mi ubicación actual» con un gesto",
+  "de": "„Mein aktueller Standort“ mit einer Geste",
+  "it": "«La mia posizione attuale» con un gesto",
+  "pt": "«A minha localização atual» num gesto"
+ },
+ "Ton livre, jour par jour. Chaque étape regroupe ses propres activités, photos et dépenses.": {
+  "en": "Your book, day by day. Each stop gathers its own activities, photos and expenses.",
+  "es": "Tu libro, día a día. Cada etapa reúne sus propias actividades, fotos y gastos.",
+  "de": "Dein Buch, Tag für Tag. Jede Etappe vereint ihre Aktivitäten, Fotos und Ausgaben.",
+  "it": "Il tuo libro, giorno dopo giorno. Ogni tappa raccoglie le sue attività, foto e spese.",
+  "pt": "O teu livro, dia a dia. Cada etapa reúne as suas atividades, fotos e despesas."
+ },
+ "Modifier une étape pour tout compléter": {
+  "en": "Edit a stop to complete everything",
+  "es": "Edita una etapa para completarlo todo",
+  "de": "Eine Etappe bearbeiten, um alles zu ergänzen",
+  "it": "Modifica una tappa per completare tutto",
+  "pt": "Edita uma etapa para completar tudo"
+ },
+ "Photos Immich en polaroïds": {
+  "en": "Immich photos as polaroids",
+  "es": "Fotos de Immich como polaroids",
+  "de": "Immich-Fotos als Polaroids",
+  "it": "Foto Immich come polaroid",
+  "pt": "Fotos Immich em polaroids"
+ },
+ "Centralise tes réservations et justificatifs. Elles sont ajoutées à l'export PDF avant le bilan.": {
+  "en": "Centralise your bookings and documents. They are added to the PDF export before the summary.",
+  "es": "Centraliza tus reservas y justificantes. Se añaden a la exportación PDF antes del balance.",
+  "de": "Zentralisiere Buchungen und Belege. Sie werden vor der Bilanz in den PDF-Export aufgenommen.",
+  "it": "Centralizza prenotazioni e giustificativi. Vengono aggiunti all'esportazione PDF prima del bilancio.",
+  "pt": "Centraliza as tuas reservas e comprovativos. São adicionados à exportação PDF antes do balanço."
+ },
+ "Un récap par jour avec la liste des dépenses et l'étape associée.": {
+  "en": "A daily summary with the list of expenses and the related stop.",
+  "es": "Un resumen por día con la lista de gastos y la etapa asociada.",
+  "de": "Eine Tagesübersicht mit der Ausgabenliste und der zugehörigen Etappe.",
+  "it": "Un riepilogo per giorno con l'elenco delle spese e la tappa associata.",
+  "pt": "Um resumo por dia com a lista de despesas e a etapa associada."
+ },
+ "La synthèse de ton voyage : totaux et catégories.": {
+  "en": "The summary of your trip: totals and categories.",
+  "es": "La síntesis de tu viaje: totales y categorías.",
+  "de": "Die Zusammenfassung deiner Reise: Summen und Kategorien.",
+  "it": "La sintesi del tuo viaggio: totali e categorie.",
+  "pt": "A síntese da tua viagem: totais e categorias."
+ },
+ "Un PDF qui a du style": {
+  "en": "A PDF with style",
+  "es": "Un PDF con estilo",
+  "de": "Ein PDF mit Stil",
+  "it": "Un PDF con stile",
+  "pt": "Um PDF com estilo"
+ },
+ "La police se choisit uniquement pour l'export : l'application garde son style « Moderne ».": {
+  "en": "The font is chosen only for the export: the app keeps its “Modern” style.",
+  "es": "La fuente se elige solo para la exportación: la aplicación mantiene su estilo «Moderno».",
+  "de": "Die Schrift wird nur für den Export gewählt: Die App behält ihren „modernen“ Stil.",
+  "it": "Il carattere si sceglie solo per l'esportazione: l'app mantiene il suo stile «Moderno».",
+  "pt": "O tipo de letra escolhe-se apenas para a exportação: a aplicação mantém o seu estilo «Moderno»."
+ },
+ "Un voyage inoubliable": {
+  "en": "An unforgettable trip",
+  "es": "Un viaje inolvidable",
+  "de": "Eine unvergessliche Reise",
+  "it": "Un viaggio indimenticabile",
+  "pt": "Uma viagem inesquecível"
+ },
+ "Installer en 3 étapes": {
+  "en": "Install in 3 steps",
+  "es": "Instalar en 3 pasos",
+  "de": "In 3 Schritten installieren",
+  "it": "Installa in 3 passaggi",
+  "pt": "Instalar em 3 passos"
+ },
+ "Sur un LXC Debian minimal de ton Proxmox.": {
+  "en": "On a minimal Debian LXC on your Proxmox.",
+  "es": "En un LXC Debian mínimo de tu Proxmox.",
+  "de": "Auf einem minimalen Debian-LXC deines Proxmox.",
+  "it": "Su un LXC Debian minimale del tuo Proxmox.",
+  "pt": "Num LXC Debian mínimo do teu Proxmox."
+ },
+ "Récupère le projet": {
+  "en": "Get the project",
+  "es": "Obtén el proyecto",
+  "de": "Hol dir das Projekt",
+  "it": "Recupera il progetto",
+  "pt": "Obtém o projeto"
+ },
+ "Clone le dépôt GitHub dans ton conteneur.": {
+  "en": "Clone the GitHub repository in your container.",
+  "es": "Clona el repositorio de GitHub en tu contenedor.",
+  "de": "Klone das GitHub-Repository in deinen Container.",
+  "it": "Clona il repository GitHub nel tuo container.",
+  "pt": "Clona o repositório GitHub no teu contentor."
+ },
+ "Lance le script": {
+  "en": "Run the script",
+  "es": "Ejecuta el script",
+  "de": "Starte das Skript",
+  "it": "Lancia lo script",
+  "pt": "Executa o script"
+ },
+ "installe et démarre le service.": {
+  "en": "installs and starts the service.",
+  "es": "instala e inicia el servicio.",
+  "de": "installiert und startet den Dienst.",
+  "it": "installa e avvia il servizio.",
+  "pt": "instala e inicia o serviço."
+ },
+ "Ajoute à l'écran d'accueil": {
+  "en": "Add to the home screen",
+  "es": "Añade a la pantalla de inicio",
+  "de": "Zum Home-Bildschirm hinzufügen",
+  "it": "Aggiungi alla schermata Home",
+  "pt": "Adiciona ao ecrã principal"
+ },
+ "Ouvre l'adresse sur iPhone puis « Sur l'écran d'accueil » : c'est une PWA.": {
+  "en": "Open the address on iPhone then “Add to Home Screen”: it's a PWA.",
+  "es": "Abre la dirección en iPhone y luego «Añadir a pantalla de inicio»: es una PWA.",
+  "de": "Öffne die Adresse auf dem iPhone und wähle „Zum Home-Bildschirm“: Es ist eine PWA.",
+  "it": "Apri l'indirizzo su iPhone poi «Aggiungi alla schermata Home»: è una PWA.",
+  "pt": "Abre o endereço no iPhone e depois «Adicionar ao ecrã principal»: é uma PWA."
+ },
+ "Sous le capot": {
+  "en": "Under the hood",
+  "es": "Bajo el capó",
+  "de": "Unter der Haube",
+  "it": "Sotto il cofano",
+  "pt": "Por baixo do capô"
+ },
+ "JavaScript natif": {
+  "en": "Vanilla JavaScript",
+  "es": "JavaScript nativo",
+  "de": "Natives JavaScript",
+  "it": "JavaScript nativo",
+  "pt": "JavaScript nativo"
+ },
+ "Bon voyage ! 🌍": {
+  "en": "Bon voyage! 🌍",
+  "es": "¡Buen viaje! 🌍",
+  "de": "Gute Reise! 🌍",
+  "it": "Buon viaggio! 🌍",
+  "pt": "Boa viagem! 🌍"
+ },
+ "Selftrail — projet auto-hébergé ·": {
+  "en": "Selftrail — self-hosted project ·",
+  "es": "Selftrail — proyecto autoalojado ·",
+  "de": "Selftrail — selbst gehostetes Projekt ·",
+  "it": "Selftrail — progetto self-hosted ·",
+  "pt": "Selftrail — projeto auto-alojado ·"
+ }
+};
+const META = {
+ "Selftrail — ton journal de voyage auto-hébergé": {
+  "en": "Selftrail — your self-hosted travel journal",
+  "es": "Selftrail — tu diario de viaje autoalojado",
+  "de": "Selftrail — dein selbst gehostetes Reisetagebuch",
+  "it": "Selftrail — il tuo diario di viaggio self-hosted",
+  "pt": "Selftrail — o teu diário de viagem auto-alojado"
+ },
+ "Selftrail : une application web (PWA) auto-hébergée pour tenir un journal de voyage, avec photos Immich, carte, budget et export PDF, même hors-ligne.": {
+  "en": "Selftrail: a self-hosted web app (PWA) to keep a travel journal, with Immich photos, map, budget and PDF export, even offline.",
+  "es": "Selftrail: una aplicación web (PWA) autoalojada para llevar un diario de viaje, con fotos de Immich, mapa, presupuesto y exportación PDF, incluso sin conexión.",
+  "de": "Selftrail: eine selbst gehostete Web-App (PWA) für dein Reisetagebuch, mit Immich-Fotos, Karte, Budget und PDF-Export – auch offline.",
+  "it": "Selftrail: un'app web (PWA) self-hosted per tenere un diario di viaggio, con foto Immich, mappa, budget ed esportazione PDF, anche offline.",
+  "pt": "Selftrail: uma aplicação web (PWA) auto-alojada para manter um diário de viagem, com fotos Immich, mapa, orçamento e exportação PDF, mesmo offline."
+ }
+};
+const STEP = {"fr": "Étape", "en": "Step", "es": "Paso", "de": "Schritt", "it": "Passo", "pt": "Passo"};
+const nodes = [];
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => !n.parentNode.closest('script,style') && DICT[n.nodeValue.trim()] ? 1 : 3 });
+while (walker.nextNode()) nodes.push({ n: walker.currentNode, fr: walker.currentNode.nodeValue });
+const metaDesc = document.querySelector('meta[name=description]');
+const frTitle = document.title, frDesc = metaDesc.content;
+function setLang(l) {
+  nodes.forEach(({ n, fr }) => {
+    const key = fr.trim();
+    const t = l === 'fr' ? key : DICT[key][l];
+    n.nodeValue = fr.replace(key, t);
+  });
+  document.title = l === 'fr' ? frTitle : META[frTitle][l];
+  metaDesc.content = l === 'fr' ? frDesc : META[frDesc][l];
+  document.documentElement.lang = l;
+  document.documentElement.style.setProperty('--step-label', '"' + STEP[l] + '"');
+  document.getElementById('langBtn').textContent = LANGS.find(x => x[0] === l)[1];
+  document.querySelectorAll('#langMenu button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  try { localStorage.setItem('selftrail-web-lang', l); } catch (e) {}
+}
+const menu = document.getElementById('langMenu'), box = document.getElementById('lang');
+LANGS.forEach(([l, flag, name]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.l = l; b.textContent = flag + ' ' + name;
+  b.onclick = () => { box.classList.remove('open'); setLang(l); };
+  menu.appendChild(b);
+});
+document.getElementById('langBtn').onclick = e => { e.stopPropagation(); box.classList.toggle('open'); };
+document.addEventListener('click', () => box.classList.remove('open'));
+let saved = null;
+try { saved = localStorage.getItem('selftrail-web-lang'); } catch (e) {}
+const nav = (navigator.language || 'fr').slice(0, 2);
+setLang(LANGS.some(x => x[0] === saved) ? saved : LANGS.some(x => x[0] === nav) ? nav : 'fr');
 </script>
 </body>
 </html>
