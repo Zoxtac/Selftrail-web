@@ -10,7 +10,7 @@ Page web statique (HTML/CSS/JS inline, un seul fichier `index.html`) qui présen
 
 ## Version
 
-Version actuelle de Selftrail : **v1.0.0** (affichée dans le pied de page, `#appVersion`). À mettre à jour avec chaque release de l'application, en même temps que les fonctionnalités présentées.
+Version actuelle de Selftrail : **v1.0.0** (pied de page `#appVersion` et commande `git clone --branch` de l'étape 1 d'installation). À mettre à jour avec chaque release de l'application, en même temps que les fonctionnalités présentées.
 
 ## Publication GitHub Pages
 
