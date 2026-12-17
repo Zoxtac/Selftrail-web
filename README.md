@@ -8,13 +8,9 @@ Page web statique (HTML/CSS/JS inline, un seul fichier `index.html`) qui présen
 - **Langues** : 🇫🇷 Français (source), 🇬🇧 English, 🇪🇸 Español, 🇩🇪 Deutsch, 🇮🇹 Italiano, 🇵🇹 Português, via un petit drapeau en haut à droite. Le choix est mémorisé (`localStorage`), sinon la langue du navigateur est utilisée. Les traductions sont dans le script de `index.html` (clé = texte français).
 - `assets/` : `icon.png` (512 px, icône Apple) et `favicon.png` (64 px), dérivées de l'icône de l'application.
 
-## Test en local
+## Version
 
-```bash
-python3 -m http.server 8080
-```
-
-Puis ouvrir http://localhost:8080.
+Version actuelle de Selftrail : **v1.0.0** (affichée dans le pied de page, `#appVersion`). À mettre à jour avec chaque release de l'application, en même temps que les fonctionnalités présentées.
 
 ## Publication GitHub Pages
 
